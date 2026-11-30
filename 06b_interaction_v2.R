@@ -6,7 +6,7 @@ library(tidyverse)
 library(SummarizedExperiment)
 library(metafor)
 
-source("~/proteomics_nulisa/scripts/nulisa_pipeline_v2/quick_pass/00_config_v2.R")
+source("00_config_v2.R")
 
 OUT_DIR <- file.path(PROJECT_DIR, "05b_interaction")
 dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)

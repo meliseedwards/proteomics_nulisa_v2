@@ -12,7 +12,7 @@
 
 library(tidyverse)
 
-source("~/proteomics_nulisa/scripts/nulisa_pipeline_v2/quick_pass/00_config_v2.R")
+source("00_config_v2.R")
 BASE <- PROJECT_DIR
 
 cohorts <- c(p111  = "ELPD",
