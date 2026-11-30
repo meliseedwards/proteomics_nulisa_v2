@@ -12,7 +12,17 @@ Removed before modelling: assay control wells, samples with no resolvable donor 
 
 ## Scripts
 
-Run in order. Set `COHORT` and `PLATE_CORRECTION` in `00_config_v2.R`, then run 01–04 for that cohort. Repeat for each cohort, then run 05–06b once.
+Run with `make` from the repo root. `OUT` is the results folder and is required:
+
+```
+make OUT=/mnt/output/proteomics/results/<run> check      # inputs present?
+make OUT=/mnt/output/proteomics/results/<run> -j4        # 01–04 per cohort, then 05, 06, 06b
+make OUT=... cohorts COHORTS="p118 p_ppmi" PLATE_ADJ=    # 01–04 for chosen cohorts only
+```
+
+Only steps whose script, config or upstream step changed are re-run. Logs go to `<OUT>/logs`. `COHORTS` and `PLATE_ADJ` (cohorts that also get a plate-covariate run) default to the meta-analysis set; see the top of the `Makefile`.
+
+To run a script by hand instead, set `COHORT` and `PLATE_CORRECTION` (as environment variables or the defaults in `00_config_v2.R`), run 01–04 for each cohort, then 05–06b once.
 
 | Script | Purpose |
 |---|---|

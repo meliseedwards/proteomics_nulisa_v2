@@ -7,17 +7,19 @@
 
 
 # --- VM Paths -----------------------------------------------------------------
-BUCKET_DIR   <- "~/proteomics_bucket/proteomics"
+BUCKET_DIR   <- "/mnt/expansion_working/proteomics"
 DATA_DIR     <- file.path(BUCKET_DIR, "metadata")
 MANIFEST_DIR <- file.path(DATA_DIR, "GP2_nulisa_manifests")
-PROJECT_DIR <- "/mnt/output/proteomics/results/nulisa_v2"
+# Environment variables (set by the Makefile) override these defaults; unset or empty = default.
+env_or <- function(var, default) { x <- Sys.getenv(var); if (nzchar(x)) x else default }
+PROJECT_DIR <- env_or("PROJECT_DIR", "/mnt/output/proteomics/results/nulisa_v2")
 
 
 
 # --- Cohort to analyze --------------------------------------------------------
 # change cohort and plate correction, source 00, then run scripts. 
-COHORT <- "p118"  
-PLATE_CORRECTION <- "covariate" # none, covariate, sva
+COHORT <- env_or("COHORT", "p118")
+PLATE_CORRECTION <- env_or("PLATE_CORRECTION", "covariate") # none, covariate, sva
 
 # "default" = the NA/zero thresholds below; "none" = no NA or zero filtering.
 FILTER_MODE <- "none"
@@ -30,7 +32,7 @@ NPQ_SKIP <- 0
 
 # --- Meta-analysis cohorts ---------------------------------------------------
 META_COHORTS <- c("ELPD", "UMKLM_KUL", "NTUH", "TRAPCAF", "CANDAS-SMPD")
-META_INPUT   <- "plate_adj" # plate_adj = some adjusted cohorts; plate_none = no plate adj any cohort
+META_INPUT   <- env_or("META_INPUT", "plate_adj") # plate_adj = some adjusted cohorts; plate_none = no plate adj any cohort
 LOGFC_THRESHOLD <- 0.20   # 0.14 = 10%, 0.20 = 15%
 
 if (COHORT == "p121") {         # NTUH 
@@ -301,10 +303,10 @@ SC_DRIFT_FILE <- file.path(SC_DRIFT_DIR, paste0("sc_drift_", COHORT, ".csv"))
 
 # --- NULISA data files ----------------------------------------------------------
 # release 12
-MASTER_KEY_FILE <- "INTERNAL_USE_ONLY_master_key_release12_final_vwb.csv"
+MASTER_KEY_FILE <- "R12/INTERNAL_USE_ONLY_master_key_release12_final_vwb.csv"
 
 # Carrier information in variant report
-VARIANT_REPORT_FILE <- "variant_report_r12_final_aug3.csv"
+VARIANT_REPORT_FILE <- "R12/variant_report_r12_final_aug3.csv"
 
 
 # --- Meta6 GWAS gene list ---------------------------------------------------
