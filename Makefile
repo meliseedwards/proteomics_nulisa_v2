@@ -65,7 +65,7 @@ endef
 
 # Steps that run once per cohort and plate model
 define PLATE_RULES
-$(STAMP)/$(1).03_$(2): 03_DA_v2.R $(CONFIG) $(STAMP)/$(1).02a $(STAMP)/$(1).02b
+$(STAMP)/$(1).03_$(2): 03_DA_v2.R R/da_functions.R $(CONFIG) $(STAMP)/$(1).02a $(STAMP)/$(1).02b
 	@$(call run_r,$(1),$(2),$(1).03_$(2),03_DA_v2.R)
 	@touch $$@
 
