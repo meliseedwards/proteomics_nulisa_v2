@@ -15,7 +15,7 @@ PROJECT_DIR <- "/mnt/output/proteomics/results/nulisa_v2"
 
 
 # --- Cohort to analyze --------------------------------------------------------
-# change cohort and plate correction, source 00, then run scripts. 
+# to run full pipeline, change cohort and plate correction, source 00, then run 01-07. 
 COHORT <- "p118"  
 PLATE_CORRECTION <- "covariate" # none, covariate, sva
 
@@ -30,8 +30,8 @@ NPQ_SKIP <- 0
 
 # --- Meta-analysis cohorts ---------------------------------------------------
 META_COHORTS <- c("ELPD", "UMKLM_KUL", "NTUH", "TRAPCAF", "CANDAS-SMPD")
-META_INPUT   <- "plate_adj" # plate_adj = some adjusted cohorts; plate_none = no plate adj any cohort
-LOGFC_THRESHOLD <- 0.20   # 0.14 = 10%, 0.20 = 15%
+META_INPUT   <- "plate_adj" # plate_adj = plate adjusted; plate_none = no plate adjustment any cohort
+LOGFC_THRESHOLD <- 0.20
 
 if (COHORT == "p121") {         # NTUH 
 
@@ -247,7 +247,8 @@ if (COHORT == "p121") {         # NTUH
   NPQ_DIR  <- file.path(BUCKET_DIR, "PPMI", "extracted")
   NPQ_FILE <- "PPMI_Project_312_NULISAseq_Neuro_Panel_1-NPQ_Counts_Plasma_Cohort.xlsx"
   NPQ_SKIP <- 1                            # header note above the column row
-} else if (COHORT == "p_ppmi_v10") {       # v10 = follow up time point
+
+} else if (COHORT == "p_ppmi_v10") {       # visit 10 (V10)
   PANELS             <- c("Neuro220")
   MATRIX_TYPE        <- "PLASMA"
   SAMPLE_DET_MIN     <- 0.90
@@ -301,10 +302,8 @@ SC_DRIFT_FILE <- file.path(SC_DRIFT_DIR, paste0("sc_drift_", COHORT, ".csv"))
 
 # --- NULISA data files ----------------------------------------------------------
 # release 12
-MASTER_KEY_FILE <- "INTERNAL_USE_ONLY_master_key_release12_final_vwb.csv"
-
-# Carrier information in variant report
-VARIANT_REPORT_FILE <- "variant_report_r12_final_aug3.csv"
+MASTER_KEY_FILE <- "R12/INTERNAL_USE_ONLY_master_key_release12_final_vwb.csv"
+VARIANT_REPORT_FILE <- "R12/variant_report_r12_final_aug3.csv"
 
 
 # --- Meta6 GWAS gene list ---------------------------------------------------
@@ -368,8 +367,8 @@ IDENTITY_EXCLUDE <- if (file.exists(IDENTITY_EXCLUDE_FILE)) {
 # --- v2 DA model ------------------------------------------------------------
 # Covariates: age and sex only, per Guglielmo. PDTRTMNT is deliberately absent.
 DA_COVARIATES <- c("age", "sex_clean")
-EXCLUDE_DIAGNOSES <- c("Prodromal", "Prodromal motor PD", "Prodromal non-motor PD",
-                       "Unaffected with hyposmia")
+EXCLUDE_DIAGNOSES <- c("Prodromal", "NMC Prodromal", "Prodromal motor PD",
+                       "Prodromal non-motor PD", "Unaffected with hyposmia")
 
 
 # --- Special target categories (per NULISAseqR user guide) -------------------

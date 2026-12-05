@@ -6,7 +6,6 @@
 
 
 #  0. Setup 
-
 library(SummarizedExperiment)
 library(tidyverse)
 library(limma)
@@ -26,7 +25,6 @@ meta6_unique <- unique(meta6_genes$Meta6_Genes)
 
 
 #  1. Build the analysis cohort 
-
 build_cohort <- function(se) {
   meta <- as.data.frame(colData(se))
   keep <- meta$phenotype_clean %in% c("PD", "Control")
@@ -84,7 +82,6 @@ build_cohort <- function(se) {
 
 
 #  2. Fit the linear model per target
-
 fit_da <- function(se) {
   meta <- as.data.frame(colData(se))
   expr <- assay(se, "npq")
@@ -127,8 +124,7 @@ fit_da <- function(se) {
 
 
 
-#  3. Genomic inflation  
-
+#  3. Genomic inflation (lambda) from p-values
 lambda_from_p <- function(p) {
   p <- p[!is.na(p) & p > 0]
   median(qchisq(1 - p, 1)) / qchisq(0.5, 1)
@@ -136,7 +132,6 @@ lambda_from_p <- function(p) {
 
 
 #  4. PCA outlier detection
-
 detect_outliers_pca <- function(expr_mat, meta_df, panel_name,
                                 sd_threshold = OUTLIER_SD_THRESHOLD) {
   pca <- prcomp(t(expr_mat), scale. = TRUE, center = TRUE)
@@ -182,7 +177,6 @@ detect_outliers_pca <- function(expr_mat, meta_df, panel_name,
 
 
 # 5. Differential abundance for one panel 
-
 run_differential_abundance <- function(se_path, panel_name) {
   cat("=====", panel_name, "=====\n")
   se_all <- readRDS(se_path)
