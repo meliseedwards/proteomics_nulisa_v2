@@ -1,7 +1,7 @@
 # Script 03 (v2): Differential Abundance (DA) - PD vs Control
 # Description: DA for the cohort and panels set in 00_config_v2.R.
 #              Annotates hits with target QC, vendor flags, and SC drift.
-#              The functions live in R/da_functions.R, shared with the carrier analysis.
+#              The functions live in R/da_functions.R, so other analyses can reuse them.
 
 
 

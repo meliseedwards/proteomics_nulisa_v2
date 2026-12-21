@@ -1,5 +1,7 @@
 # Check that the input files for one cohort exist before a run.
-# Called by `make check`, once per cohort; COHORT etc. come from the environment.
+# 
+# Run by make before each cohort's first step; COHORT etc. come from the environment.
+# By hand: COHORT=p118 Rscript tools/check_inputs.R
 
 source("00_config_v2.R")   # run from the repo root
 

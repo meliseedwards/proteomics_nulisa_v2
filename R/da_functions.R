@@ -1,12 +1,31 @@
-# Shared differential-abundance functions.
-# Used by 03_DA_v2.R (PD vs Control) and by the carrier analysis.
-# Source after 00_config_v2.R: defaults below read config values at call time.
-# Needs SummarizedExperiment, tidyverse, limma and ggrepel loaded.
+# Differential-abundance functions
+# 
+# These functions are used by 03_DA_v2.R (for PD vs Control analysis) and have been
+# generalized so they can be leveraged by other DA analyses.
+# This file should be sourced after 00_config_v2.R, as some defaults below read the config.
+#
+# Functions:
+#    1. build_cohort          filter the 02a SummarizedExperiment to the analysis cohort
+#    2. report_plate_balance  print plates that hold only one group
+#    3. fit_da                fit the linear model per target; one results row per target
+#    4. sensitivity_fits      re-fit without SampleQC-warned samples / PCA outliers
+#    5. lambda_from_p         genomic inflation factor from p-values
+#    6. detect_outliers_pca   flag PCA outliers; writes a plot and a CSV
+#    7. nonzero_by_group      % non-zero values per target, in and out of a group
+#    8. annotate_results      add QC, vendor and sample-control CV flags to the results
+#    9. write_da_tables       write all, FDR-significant and META6 results tables
+#   10. make_volcano_plot     volcano plot of the results
+#   11. build_summary         one-row summary of a results table
 
 
-
-#  1. Build the analysis cohort (PD and Control, QC exclusions, complete covariates)
-
+#  1. Build the analysis cohort
+# Takes the SummarizedExperiment from 02a (all samples and targets) and returns a
+# subset of it, ready for fit_da():
+#   samples  PD and Control only; drops APOE sample swaps (IDENTITY_EXCLUDE), samples
+#            below SAMPLE_DETECT_EXCLUDE % detectability and samples missing a covariate
+#   targets  drops those with fewer than MIN_SAMPLES_PER_TARGET measured samples and
+#            those in EXCLUDE_FROM_DA (e.g. APOE4)
+#   colData  phenotype_clean (Control as reference), sex_clean and PlateID as factors
 build_cohort <- function(se) {
   meta <- as.data.frame(colData(se))
   keep <- meta$phenotype_clean %in% c("PD", "Control")
@@ -61,9 +80,9 @@ build_cohort <- function(se) {
   se
 }
 
-
-# Plate balance. If plates hold only one group, plate-as-covariate removes
-# real signal rather than batch.
+#  2. Plate balance
+# If plates hold only one group, plate-as-covariate removes real signal rather
+# than batch.
 report_plate_balance <- function(meta, group_col = "phenotype_clean", group_label = "phenotype") {
   plate_tab <- table(meta$PlateID, meta[[group_col]])
   n_single <- sum(rowSums(plate_tab > 0) < 2)
@@ -77,14 +96,18 @@ report_plate_balance <- function(meta, group_col = "phenotype_clean", group_labe
 }
 
 
-
-#  2. Fit the linear model per target
-# Ordinary (not empirical-Bayes) SEs, so estimates can go into the meta-analysis.
-#   term, level  coefficient reported: paste0(term, level). For a numeric term
-#                (e.g. allele dosage) use level = "".
-#   covariates   adjusted for. For the carrier model this includes phenotype_clean,
-#                which also keeps it in the SVA null model.
-
+#  3. Fit the linear model per target
+# Fits  npq ~ term + covariates (+ plate)  for every target with limma::lmFit and
+# returns one row per target: logFC, SE, t, P.Value, adj.P.Val (BH), df, n,
+# sorted by P.Value. SEs are ordinary (no empirical-Bayes moderation), so the
+# estimates can go straight into the meta-analysis.
+#   se           output of build_cohort()
+#   term, level  the coefficient reported is paste0(term, level), e.g.
+#                phenotype_cleanPD = PD vs Control. For a numeric term use level = "".
+#   covariates   adjusted for (default DA_COVARIATES: age and sex). They also form
+#                the SVA null model, so SVA cannot remove their effects.
+#   plate        "none", "covariate" (PlateID added to the model) or "sva"
+#                (surrogate variables estimated and added); default PLATE_CORRECTION.
 fit_da <- function(se, term = "phenotype_clean", level = "PD",
                    covariates = DA_COVARIATES, plate = PLATE_CORRECTION) {
   meta <- as.data.frame(colData(se))
@@ -130,10 +153,13 @@ fit_da <- function(se, term = "phenotype_clean", level = "PD",
 }
 
 
-
-#  3. Sensitivity re-fits: without SampleQC-warned samples, without PCA outliers
-# `...` is passed to fit_da, so the re-fits use the same model as the main fit.
-
+#  4. Sensitivity re-fits: without SampleQC-warned samples, without PCA outliers
+#   se        the SummarizedExperiment used for the main fit
+#   outliers  sample names from detect_outliers_pca()
+#   ...       passed to fit_da(), so the re-fits use the same model as the main fit
+# Returns a list with $qc and/or $outlier (logFC and P per target, for
+# annotate_results). A re-fit is skipped if there is nothing to drop, if it would
+# leave 20 or fewer samples (QC), or if outliers are already removed (REMOVE_OUTLIERS).
 sensitivity_fits <- function(se, outliers, ...) {
   out <- list()
 
@@ -154,18 +180,14 @@ sensitivity_fits <- function(se, outliers, ...) {
 }
 
 
-
-#  4. Genomic inflation
-
+#  5. Genomic inflation
 lambda_from_p <- function(p) {
   p <- p[!is.na(p) & p > 0]
   median(qchisq(1 - p, 1)) / qchisq(0.5, 1)
 }
 
 
-
-#  5. PCA outlier detection (points coloured by phenotype)
-
+#  6. PCA outlier detection (points colored by phenotype)
 detect_outliers_pca <- function(expr_mat, meta_df, panel_name,
                                 out_dir = RESULTS_03_DIR,
                                 sd_threshold = OUTLIER_SD_THRESHOLD) {
@@ -210,11 +232,10 @@ detect_outliers_pca <- function(expr_mat, meta_df, panel_name,
 }
 
 
-
-#  6. Share of non-zero values per target, in and out of a group
+#  7. Share of non-zero values per target, in and out of a group
 #   in_group   logical, one per sample (e.g. phenotype == "PD")
 #   col_names  names for the in-group and out-of-group columns
-
+#              (e.g. c("pct_nonzero_pd", "pct_nonzero_ctrl"))
 nonzero_by_group <- function(se, in_group, col_names) {
   expr <- assay(se, "npq")
   out <- tibble(
@@ -226,11 +247,13 @@ nonzero_by_group <- function(se, in_group, col_names) {
 }
 
 
-
-#  7. QC annotation of a results table
-#   sens    output of sensitivity_fits()
-#   labels  direction labels for significant up / down estimates
-
+#  8. QC annotation of a results table
+#   results     output of fit_da()
+#   panel_name  panel name (e.g. "Neuro220"), used to look up the vendor flags
+#   sens        output of sensitivity_fits()
+#   meta6       character vector of META6 GWAS genes
+#   labels      direction labels for significant up / down estimates
+# Also reads SC_DRIFT_FILE (from 02b) for the sample-control CVs.
 annotate_results <- function(results, se, panel_name, sens, meta6,
                              labels = c(up = "Up in PD", down = "Down in PD")) {
   target_qc <- as.data.frame(rowData(se)) %>%
@@ -296,9 +319,7 @@ annotate_results <- function(results, se, panel_name, sens, meta6,
 }
 
 
-
-#  8. Output tables: all targets, FDR-significant, META6 genes
-
+#  9. Output tables: all targets, FDR-significant, META6 genes
 write_da_tables <- function(results, panel_name, out_dir = RESULTS_03_DIR) {
   write.csv(results,
             file.path(out_dir, paste0("DA_results_all_", panel_name, ".csv")),
@@ -314,9 +335,7 @@ write_da_tables <- function(results, panel_name, out_dir = RESULTS_03_DIR) {
 }
 
 
-
-#  9. Volcano plot
-
+# 10. Volcano plot
 make_volcano_plot <- function(results, panel_name, out_dir = RESULTS_03_DIR,
                               labels = c(up = "Up in PD", down = "Down in PD"),
                               title  = paste0(panel_name, ": PD vs Control (", COHORT, ")"),
@@ -331,19 +350,19 @@ make_volcano_plot <- function(results, panel_name, out_dir = RESULTS_03_DIR,
   top_targets <- results %>% filter(adj.P.Val < FDR_THRESHOLD) %>%
     arrange(P.Value) %>% head(15) %>% pull(Target)
   to_label <- results %>% filter(Target %in% top_targets | (in_meta6 & P.Value < 0.05))
-  colours <- setNames(c("tomato", "steelblue", "gray80"),
+  colors <- setNames(c("tomato", "steelblue", "gray80"),
                       c(labels[["up"]], labels[["down"]], "Not significant"))
   p <- ggplot(results, aes(logFC, -log10(P.Value), color = direction_nominal)) +
     geom_point(alpha = 0.6, size = 2.5) +
     # gray rings = <50% detectable
     geom_point(data = filter(results, low_detect_flag),
-               shape = 1, size = 4, colour = "grey30", stroke = 0.6) +
+               shape = 1, size = 4, color = "grey30", stroke = 0.6) +
     geom_point(data = filter(results, in_meta6),
                shape = 21, fill = "orange", color = "black", size = 3.5) +
     geom_text_repel(data = to_label, aes(label = Target), color = "black",
                     size = 3, max.overlaps = 30, box.padding = 0.5,
                     show.legend = FALSE) +
-    scale_color_manual(values = colours) +
+    scale_color_manual(values = colors) +
     geom_hline(yintercept = -log10(0.05), linetype = "dotted", color = "gray40") +
     labs(title = title,
          subtitle = paste0("Orange = META6 | grey ring = <", DET_THRESH * 100,
@@ -362,9 +381,7 @@ make_volcano_plot <- function(results, panel_name, out_dir = RESULTS_03_DIR,
 }
 
 
-
-# 10. One-row summary of a results table
-
+# 11. One-row summary of a results table
 build_summary <- function(results, panel_name,
                           labels = c(up = "Up in PD", down = "Down in PD")) {
   data.frame(
