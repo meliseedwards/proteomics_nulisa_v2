@@ -1,56 +1,77 @@
-# NULISA pipeline driver.
+# Pipeline driver. Run from the repo root; `make help` lists the commands.
 #
-#   make OUT=<results dir> check                 inputs present for every cohort in COHORTS?
-#   make OUT=<results dir> -j4                   cohorts 01-04, then 05, 06 (both inputs), 06b
-#   make OUT=<results dir> cohorts COHORTS="p118 p_ppmi"   01-04 for these cohorts only
-#   make OUT=<new dir> compare BASELINE=<old dir>          compare every CSV between two runs
-#   make OUT=<results dir> clean-stamps          forget what has run (results are kept)
+#   make            run full workflow: scripts 01-04 per cohort; then 05, 06, and 06b
+#   make help       print commands and settings
+#
+# Results are saved to PROJECT_DIR in 00_config_v2.R; set OUT=<dir> to override.
 #
 # Each step writes a stamp under $(OUT)/.stamps once its script finishes without
 # error, and a log under $(OUT)/logs. A step re-runs when its script, the config
-# or an upstream step is newer than its stamp.
+# or an upstream step is newer than its stamp. Before a cohort's first step runs,
+# its input files are checked (tools/check_inputs.R).
 
 SHELL       := /bin/bash
 .SHELLFLAGS := -o pipefail -c
 
-ifndef OUT
-$(error Set OUT to the results folder, e.g. make OUT=/mnt/output/proteomics/results/nulisa_v2_baseline)
-endif
-
 RSCRIPT ?= Rscript
 CONFIG  := 00_config_v2.R
 
-# Cohorts that `make cohorts` runs. Override on the command line.
-COHORTS   ?= p111 p118 p121 p136 p143 p149
-# Of those, the ones that also get a plate-covariate run (all get plate_none).
-PLATE_ADJ ?= p111 p118 p136 p149
+# Set results folder: PROJECT_DIR in 00_config_v2.R, unless OUT=<dir> is given.
+# Read by sourcing the config, so it is the value the scripts would use.
+CONFIG_OUT := $(shell PROJECT_DIR= $(RSCRIPT) -e 'invisible(capture.output(source("$(CONFIG)"))); cat(PROJECT_DIR)')
+OUT ?= $(CONFIG_OUT)
+ifeq ($(strip $(OUT)),)
+$(error Could not read PROJECT_DIR from 00_config_v2.R; set OUT=<results dir>)
+endif
 
-# Cohorts the meta steps read. These are hardcoded in the scripts, so they are
-# fixed here too and built whatever COHORTS is set to.
+# Steps run in parallel, up to JOBS at a time; JOBS=1 runs one step at a time.
+# Limits: each R step uses about 1 core and about 1 GB of memory (03 on PPMI, the
+# largest cohort: 0.8 GB peak). With the default cohorts at most about 12 steps
+# are ever ready at once, so more than 12 gains nothing. On a smaller machine,
+# keep JOBS at or below the number of cores and (memory in GB) / 2.
+JOBS ?= 12
+MAKEFLAGS += -j$(JOBS)
+
+# Limit one BLAS thread per R process. OpenBLAS otherwise starts a thread per core in
+# every process, and parallel steps then compete for the same cores.
+export OPENBLAS_NUM_THREADS ?= 1
+
+# Define cohorts for scripts 01-04.
+COHORTS ?= p111 p118 p121 p136 p143 p149
+
+# Define cohorts that are also run with a plate covariate (every cohort is run without one).
+COHORTS_ADJ ?= p111 p118 p136 p149
+
+# Cohorts the meta steps read. These are also hardcoded in the scripts:
 #   05:  `cohorts` and `plate_rule` in 05_combine_da_results.R
 #   06b: `cohorts` in 06b_interaction_v2.R
 META_NONE := p111 p118 p121 p136 p143 p149
 META_ADJ  := p111 p118 p136 p149
 INTERACT  := p111 p118 p121 p136 p149
 
-# Every cohort defined in the config. Rules exist for all of them; only the
-# ones requested are run.
+# Every cohort defined in the config.
 ALL_COHORTS := p111 p118 p121 p136 p143 p148 p149 p144 p146 p144_p146 p_ppmi p_ppmi_v10
 
+# Define output paths for stamps and logs
 STAMP := $(OUT)/.stamps
 LOG   := $(OUT)/logs
 
-plates = none $(if $(filter $(1),$(PLATE_ADJ)),covariate)
+plates = none $(if $(filter $(1),$(COHORTS_ADJ)),covariate)
 
+# Define function for running R scripts
 # run_r: $(1) cohort, $(2) plate correction, $(3) log name, $(4) script, $(5) extra env
 run_r = mkdir -p $(STAMP) $(LOG) && echo ">> $(3)" && \
   PROJECT_DIR=$(OUT) COHORT=$(1) PLATE_CORRECTION=$(2) $(5) \
   $(RSCRIPT) $(4) > $(LOG)/$(3).log 2>&1 \
   || { echo "FAILED: $(3) - see $(LOG)/$(3).log"; exit 1; }
 
-# Steps that run once per cohort (01, 02a and 02b do not depend on the plate model)
+# Define workflow for steps that run once per cohort (01, 02a and 02b)
 define COHORT_RULES
-$(STAMP)/$(1).01: 01_load_filter_v2.R $(CONFIG)
+.PHONY: inputs-$(1)
+inputs-$(1):
+	@PROJECT_DIR=$(OUT) COHORT=$(1) $(RSCRIPT) tools/check_inputs.R
+
+$(STAMP)/$(1).01: 01_load_filter_v2.R $(CONFIG) | inputs-$(1)
 	@$(call run_r,$(1),none,$(1).01,01_load_filter_v2.R)
 	@touch $$@
 
@@ -58,12 +79,12 @@ $(STAMP)/$(1).02a: 02a_merge_v2.R $(CONFIG) $(STAMP)/$(1).01
 	@$(call run_r,$(1),none,$(1).02a,02a_merge_v2.R)
 	@touch $$@
 
-$(STAMP)/$(1).02b: 02b_SC_drift_v2.R $(CONFIG)
+$(STAMP)/$(1).02b: 02b_SC_drift_v2.R $(CONFIG) | inputs-$(1)
 	@$(call run_r,$(1),none,$(1).02b,02b_SC_drift_v2.R)
 	@touch $$@
 endef
 
-# Steps that run once per cohort and plate model
+# Define workflow for steps 3 and 4
 define PLATE_RULES
 $(STAMP)/$(1).03_$(2): 03_DA_v2.R R/da_functions.R $(CONFIG) $(STAMP)/$(1).02a $(STAMP)/$(1).02b
 	@$(call run_r,$(1),$(2),$(1).03_$(2),03_DA_v2.R)
@@ -74,6 +95,7 @@ $(STAMP)/$(1).04_$(2): 04_QC_v2.R $(CONFIG) $(STAMP)/$(1).03_$(2)
 	@touch $$@
 endef
 
+# Create rules for steps 01–04 for every cohort
 $(foreach c,$(ALL_COHORTS),$(eval $(call COHORT_RULES,$(c))))
 $(foreach c,$(ALL_COHORTS),$(foreach p,none covariate,$(eval $(call PLATE_RULES,$(c),$(p)))))
 
@@ -81,7 +103,7 @@ COHORT_DONE := $(foreach c,$(COHORTS),$(foreach p,$(call plates,$(c)),$(STAMP)/$
 META_DEPS   := $(foreach c,$(META_NONE),$(STAMP)/$(c).04_none) \
                $(foreach c,$(META_ADJ),$(STAMP)/$(c).04_covariate)
 
-# Meta steps
+# Create rules for steps 5-6b (meta-analysis)
 $(STAMP)/05: 05_combine_da_results.R $(CONFIG) $(META_DEPS)
 	@$(call run_r,,,05_combine,05_combine_da_results.R)
 	@touch $@
@@ -96,22 +118,25 @@ $(STAMP)/06b: 06b_interaction_v2.R $(CONFIG) $(foreach c,$(INTERACT),$(STAMP)/$(
 
 # Entry points
 .DEFAULT_GOAL := all
-.PHONY: all cohorts meta check compare clean-stamps
+.PHONY: all help
 
-all: cohorts meta
-cohorts: $(COHORT_DONE)
-meta: $(STAMP)/06_plate_adj $(STAMP)/06_plate_none $(STAMP)/06b
+all: $(COHORT_DONE) $(STAMP)/06_plate_adj $(STAMP)/06_plate_none $(STAMP)/06b
 
-check:
-	@for c in $(COHORTS); do \
-	  PROJECT_DIR=$(OUT) COHORT=$$c $(RSCRIPT) tools/check_inputs.R || exit 1; \
-	done
-
-compare:
-ifndef BASELINE
-	$(error Set BASELINE to the results folder to compare against)
-endif
-	@$(RSCRIPT) tools/compare_results.R "$(BASELINE)" "$(OUT)"
-
-clean-stamps:
-	rm -rf $(STAMP)
+help:
+	@echo 'Usage (from the repo root):'
+	@echo '  make            run full workflow: scripts 01-04 per cohort; then 05, 06, and 06b'
+	@echo '  make help       this message'
+	@echo ''
+	@echo 'Settings (add to the command, e.g. make JOBS=2):'
+	@echo '  OUT              results folder (now: $(OUT))'
+	@echo '                   default is PROJECT_DIR in 00_config_v2.R'
+	@echo '  JOBS             steps run at once (default $(JOBS))'
+	@echo '  COHORTS          cohorts for 01-04 (default: $(COHORTS))'
+	@echo '  COHORTS_ADJ      cohorts also run with a plate covariate (default: $(COHORTS_ADJ))'
+	@echo ''
+	@echo 'Only out-of-date steps run; stamps can be removed to re-run with `make`.'
+	@echo '  Re-run everything:     rm -rf <OUT>/.stamps'
+	@echo '  Re-run one step:       rm <OUT>/.stamps/<cohort>.<step>   (e.g. p118.03_covariate)'
+	@echo ''
+	@echo 'Results can be compared between two runs e.g. after refactoring'
+	@echo '  Compare two runs:      Rscript tools/compare_results.R <old OUT> <new OUT>'
