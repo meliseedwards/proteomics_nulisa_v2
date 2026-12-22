@@ -50,7 +50,7 @@ if (COHORT == "p121") {         # NTUH
   MANIFEST_FILES     <- NULL
   MANIFEST_SAMPLE_COL <- NULL
   MANIFEST_GP2ID_COL  <- NULL
-  NPQ_DIR  <- file.path(BUCKET_DIR, "P121 GP2")
+  NPQ_DIR  <- file.path(BUCKET_DIR, "P121 GP2", "nulisa")
   NPQ_FILE <- "P121_BSHRI_NULISAseq_Neuro220_NPQ_06092026.xlsx"
 
 } else if (COHORT == "p118") {          # UMKLM AND KUL COMBINED
@@ -66,7 +66,7 @@ if (COHORT == "p121") {         # NTUH
   EXCLUDE_FROM_DA    <- c("APOE4")
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
-  NPQ_DIR            <- file.path(BUCKET_DIR, "P118 GP2")
+  NPQ_DIR            <- file.path(BUCKET_DIR, "P118 GP2", "nulisa")
   NPQ_FILE           <- "P118_BSHRI_NULISAseq_Neuro220_NPQ_06082026.xlsx"
   MANIFEST_FILES     <- c("UMKLM_selfQCV2_2026-01-23_m11.csv",
                           "KUL_selfQCV2_2026-01-23_m4.csv")
@@ -86,7 +86,7 @@ if (COHORT == "p121") {         # NTUH
   EXCLUDE_FROM_DA    <- c("APOE4")
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
-  NPQ_DIR            <- file.path(BUCKET_DIR, "P149 GP2")
+  NPQ_DIR            <- file.path(BUCKET_DIR, "P149 GP2", "nulisa")
   NPQ_FILE           <- "P149_BSHRI_NULISAseq_Neuro220Panel_NPQ_08112026.xlsx"
   MANIFEST_FILES     <- "CANDAS-SMPD_selfQCV2_2026-04-09_m2.csv"
   MANIFEST_SAMPLE_COL <- "sample_id"
@@ -105,7 +105,7 @@ if (COHORT == "p121") {         # NTUH
   EXCLUDE_FROM_DA    <- c("APOE4")
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
-  NPQ_DIR            <- file.path(BUCKET_DIR, "P136 GP2")
+  NPQ_DIR            <- file.path(BUCKET_DIR, "P136 GP2", "nulisa")
   NPQ_FILE           <- "P136_NEW_BSHRI_NULISAseq_Neuro220Panel_NPQ_0825262026.xlsx"
   MANIFEST_FILES     <- c("TRAPCAF_selfQCV2_2026-02-26_m2.csv",
                           "TRAPCAF_selfQCV2_2026-02-26_m3.csv")
@@ -125,7 +125,7 @@ if (COHORT == "p121") {         # NTUH
   EXCLUDE_FROM_DA    <- c("APOE4")
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
-  NPQ_DIR            <- file.path(BUCKET_DIR, "P148 GP2")
+  NPQ_DIR            <- file.path(BUCKET_DIR, "P148 GP2", "nulisa")
   NPQ_FILE           <- "P148_BSHRI_NULISAseq_Neuro220Panel_NPQ_08112026.xlsx"
   MANIFEST_FILES     <- "PROSPECT_selfQCV2_2026-03-27_m19.csv"
   MANIFEST_SAMPLE_COL <- "sample_id"
@@ -144,7 +144,7 @@ if (COHORT == "p121") {         # NTUH
   EXCLUDE_FROM_DA    <- c("APOE4")
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
-  NPQ_DIR            <- file.path(BUCKET_DIR, "P143 GP2")
+  NPQ_DIR            <- file.path(BUCKET_DIR, "P143 GP2", "nulisa")
   NPQ_FILE           <- "P143_BSHRI_NULISAseq_Neuro220Panel_NPQ_08112026.xlsx"
   MANIFEST_FILES     <- c("Nigeria-PD_selfQCV2_2026-03-30_m5.csv",
                           "Nigeria-PD_selfQCV2_2026-01-07_m3.csv")
@@ -164,7 +164,7 @@ if (COHORT == "p121") {         # NTUH
   EXCLUDE_FROM_DA    <- c("APOE4")
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
-  NPQ_DIR            <- file.path(BUCKET_DIR, "P111 GP2")
+  NPQ_DIR            <- file.path(BUCKET_DIR, "P111 GP2", "nulisa")
   NPQ_FILE           <- "P111_BSHRI_NULISAseq_Neuro220_NPQ_06082026.xlsx"
   MANIFEST_FILES     <- "ELPD_selfQCV2_2026-01-07_m3.csv"
   MANIFEST_SAMPLE_COL <- "GP2sampleID"
@@ -183,7 +183,7 @@ if (COHORT == "p121") {         # NTUH
   EXCLUDE_FROM_DA    <- c("APOE4")
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
-  NPQ_DIR            <- file.path(BUCKET_DIR, "P144 GP2")
+  NPQ_DIR            <- file.path(BUCKET_DIR, "P144 GP2", "nulisa")
   NPQ_FILE           <- "P144_BSHRI_NULISAseq_Neuro220Panel_NPQ_0814262026.xlsx"
   MANIFEST_FILES     <- "LARGEPD_selfQCV2_2026-04-09_m3.csv"
   MANIFEST_SAMPLE_COL <- "sample_id"
@@ -202,7 +202,7 @@ if (COHORT == "p121") {         # NTUH
   EXCLUDE_FROM_DA    <- c("APOE4")
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
-  NPQ_DIR            <- file.path(BUCKET_DIR, "P146 GP2")
+  NPQ_DIR            <- file.path(BUCKET_DIR, "P146 GP2", "nulisa")
   NPQ_FILE           <- "P146_BSHRI_NULISAseq_Neuro220Panel_NPQ_08122026.xlsx"
   MANIFEST_FILES     <- "PDGNRTN_selfQCV2_2026-04-07_m23.csv"
   MANIFEST_SAMPLE_COL <- "sample_id"
@@ -222,8 +222,8 @@ if (COHORT == "p121") {         # NTUH
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
   NPQ_DIR            <- BUCKET_DIR
-  NPQ_FILE           <- c("P144 GP2/P144_BSHRI_NULISAseq_Neuro220Panel_NPQ_0814262026.xlsx",
-                      "P146 GP2/P146_BSHRI_NULISAseq_Neuro220Panel_NPQ_08122026.xlsx")
+  NPQ_FILE           <- c("P144 GP2/nulisa/P144_BSHRI_NULISAseq_Neuro220Panel_NPQ_0814262026.xlsx",
+                      "P146 GP2/nulisa/P146_BSHRI_NULISAseq_Neuro220Panel_NPQ_08122026.xlsx")
   MANIFEST_FILES     <- c("LARGEPD_selfQCV2_2026-04-09_m3.csv", "PDGNRTN_selfQCV2_2026-04-07_m23.csv")
   MANIFEST_SAMPLE_COL <- c("sample_id", "alternative_id1") 
   MANIFEST_GP2ID_COL  <- "GP2ID"
