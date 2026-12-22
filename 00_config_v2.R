@@ -7,17 +7,19 @@
 
 
 # --- VM Paths -----------------------------------------------------------------
-BUCKET_DIR   <- "~/proteomics_bucket/proteomics"
+BUCKET_DIR   <- "/mnt/expansion_working/proteomics" # "~/proteomics_bucket/proteomics"
 DATA_DIR     <- file.path(BUCKET_DIR, "metadata")
 MANIFEST_DIR <- file.path(DATA_DIR, "GP2_nulisa_manifests")
-PROJECT_DIR <- "/mnt/output/proteomics/results/nulisa_v2"
+# Environment variables (set by the Makefile) override these defaults; unset or empty = default.
+env_or <- function(var, default) { x <- Sys.getenv(var); if (nzchar(x)) x else default }
+PROJECT_DIR <- env_or("PROJECT_DIR", "/mnt/output/proteomics/results/nulisa_v2")
 
 
 
 # --- Cohort to analyze --------------------------------------------------------
 # to run full pipeline, change cohort and plate correction, source 00, then run 01-07. 
-COHORT <- "p118"  
-PLATE_CORRECTION <- "covariate" # none, covariate, sva
+COHORT <- env_or("COHORT", "p118")
+PLATE_CORRECTION <- env_or("PLATE_CORRECTION", "covariate") # none, covariate, sva
 
 # "default" = the NA/zero thresholds below; "none" = no NA or zero filtering.
 FILTER_MODE <- "none"
@@ -28,9 +30,19 @@ PLATE_SUFFIX <- switch(PLATE_CORRECTION, none = "_plate_none", covariate = "_pla
 # skip only for ppmi files 
 NPQ_SKIP <- 0
 
-# --- Meta-analysis cohorts ---------------------------------------------------
+# --- Cohorts in the combined analyses ----------------------------------------
+# Single definition, read by 05, 06, 06b and the Makefile (which runs 01-04 for
+# these cohorts by default, so the combined steps have what they need).
+# Cohorts combined by 05, with the labels used in the combined tables and plots
+COHORT_LABELS <- c(p111 = "ELPD", p118 = "UMKLM_KUL", p121 = "NTUH",
+                   p136 = "TRAPCAF", p143 = "Nigeria-PD", p149 = "CANDAS-SMPD")
+# Cohorts modeled with plate as a covariate: 05's plate_adj table, 06b, and the
+# Makefile's plate-covariate runs. The rest use no plate term (NTUH: the
+# within-plate contrast would rest on a small subset of cases).
+PLATE_ADJ_COHORTS <- c("p111", "p118", "p136", "p149")
+# Cohorts meta-analysed by 06 and 06b (labels, from COHORT_LABELS)
 META_COHORTS <- c("ELPD", "UMKLM_KUL", "NTUH", "TRAPCAF", "CANDAS-SMPD")
-META_INPUT   <- "plate_adj" # plate_adj = plate adjusted; plate_none = no plate adjustment any cohort
+META_INPUT   <- env_or("META_INPUT", "plate_adj") # plate_adj = plate adjusted; plate_none = no plate adjustment any cohort
 LOGFC_THRESHOLD <- 0.20
 
 if (COHORT == "p121") {         # NTUH 

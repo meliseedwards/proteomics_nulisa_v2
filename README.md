@@ -12,7 +12,16 @@ Removed before modelling: assay control wells, samples with no resolvable donor 
 
 ## Scripts
 
-Run in order. Set `COHORT` and `PLATE_CORRECTION` in `00_config_v2.R`, then run 01–04 for that cohort. Repeat for each cohort, then run 05–06b once.
+Run with `make` from the repo root. Results go to `PROJECT_DIR` in `00_config_v2.R`; `make OUT=<dir>` overrides it for one run.
+
+```
+make            # 01–04 per cohort, then 05, 06, 06b
+make help       # settings, their defaults and the current results folder
+```
+
+Only steps whose script, config or upstream step changed are re-run, up to 12 at a time (`JOBS=`). Each cohort's input files are checked before it runs. Logs go to `<OUT>/logs`. `COHORTS` and `COHORTS_ADJ` (cohorts that also get a plate-covariate run) default to the cohort lists in `00_config_v2.R` (`COHORT_LABELS`, `PLATE_ADJ_COHORTS`), which 05, 06 and 06b also read, and can be overridden on the command line.
+
+To run a script by hand instead, set `COHORT` and `PLATE_CORRECTION` (as environment variables or the defaults in `00_config_v2.R`), run 01–04 for each cohort, then 05–06b once.
 
 | Script | Purpose |
 |---|---|

@@ -10,7 +10,7 @@
 library(tidyverse)
 library(metafor)
 
-source("~/proteomics_nulisa/scripts/nulisa_pipeline_v2/quick_pass/00_config_v2.R")
+source("00_config_v2.R")
 
 META_DIR <- file.path(PROJECT_DIR, paste0("05_meta_", META_INPUT))
 dir.create(META_DIR, showWarnings = FALSE, recursive = TRUE)
