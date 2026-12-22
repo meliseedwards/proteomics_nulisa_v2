@@ -16,13 +16,23 @@ SHELL       := /bin/bash
 RSCRIPT ?= Rscript
 CONFIG  := 00_config_v2.R
 
-# Set results folder: PROJECT_DIR in 00_config_v2.R, unless OUT=<dir> is given.
-# Read by sourcing the config, so it is the value the scripts would use.
-CONFIG_OUT := $(shell PROJECT_DIR= $(RSCRIPT) -e 'invisible(capture.output(source("$(CONFIG)"))); cat(PROJECT_DIR)')
-OUT ?= $(CONFIG_OUT)
-ifeq ($(strip $(OUT)),)
-$(error Could not read PROJECT_DIR from 00_config_v2.R; set OUT=<results dir>)
+# Read settings from 00_config_v2.R by sourcing it (one R call), so make uses the
+# values the scripts use. Printed as 4 words; cohort lists are comma-separated:
+#   1 PROJECT_DIR  2 COHORT_LABELS (codes)  3 PLATE_ADJ_COHORTS  4 META_COHORTS (codes)
+comma := ,
+empty :=
+space := $(empty) $(empty)
+CONFIG_VALS := $(shell PROJECT_DIR= $(RSCRIPT) -e 'invisible(capture.output(source("$(CONFIG)"))); \
+  codes <- function(x) paste(x, collapse = ","); \
+  cat(PROJECT_DIR, codes(names(COHORT_LABELS)), codes(PLATE_ADJ_COHORTS), \
+      codes(names(COHORT_LABELS)[COHORT_LABELS %in% META_COHORTS]))')
+config_list = $(subst $(comma),$(space),$(word $(1),$(CONFIG_VALS)))
+ifneq ($(words $(CONFIG_VALS)),4)
+$(error Could not read settings from $(CONFIG); check that it runs: Rscript -e 'source("$(CONFIG)")')
 endif
+
+# Set results folder: PROJECT_DIR in the config, unless OUT=<dir> is given.
+OUT ?= $(word 1,$(CONFIG_VALS))
 
 # Steps run in parallel, up to JOBS at a time; JOBS=1 runs one step at a time.
 # Limits: each R step uses about 1 core and about 1 GB of memory (03 on PPMI, the
@@ -36,18 +46,20 @@ MAKEFLAGS += -j$(JOBS)
 # every process, and parallel steps then compete for the same cores.
 export OPENBLAS_NUM_THREADS ?= 1
 
-# Define cohorts for scripts 01-04.
-COHORTS ?= p111 p118 p121 p136 p143 p149
+# Cohort lists come from the config (COHORT_LABELS, PLATE_ADJ_COHORTS, META_COHORTS),
+# the same lists 05, 06 and 06b read.
+# Cohorts for scripts 01-04 (default: every cohort 05 combines).
+COHORTS ?= $(call config_list,2)
 
-# Define cohorts that are also run with a plate covariate (every cohort is run without one).
-COHORTS_ADJ ?= p111 p118 p136 p149
+# Cohorts also run with a plate covariate (every cohort is run without one).
+COHORTS_ADJ ?= $(call config_list,3)
 
-# Cohorts the meta steps read. These are also hardcoded in the scripts:
-#   05:  `cohorts` and `plate_rule` in 05_combine_da_results.R
-#   06b: `cohorts` in 06b_interaction_v2.R
-META_NONE := p111 p118 p121 p136 p143 p149
-META_ADJ  := p111 p118 p136 p149
-INTERACT  := p111 p118 p121 p136 p149
+# What the combined steps need, whatever COHORTS is set to:
+#   05 reads every combined cohort without plate, and the plate-covariate ones with it
+#   06b reads the meta-analysis cohorts' 02a output
+META_NONE := $(call config_list,2)
+META_ADJ  := $(filter $(call config_list,3),$(call config_list,2))
+INTERACT  := $(call config_list,4)
 
 # Every cohort defined in the config.
 ALL_COHORTS := p111 p118 p121 p136 p143 p148 p149 p144 p146 p144_p146 p_ppmi p_ppmi_v10

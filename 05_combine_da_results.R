@@ -3,9 +3,8 @@
 # One row per cohort x target: the per-target linear-model estimate (logFC, SE,
 # p) from Script 03 plus the QC annotations from Script 04. Written once per
 # model so the meta-analysis can be run on each:
-#   plate_adj  - per-cohort plate rule (covariate for ELPD, UMKLM_KUL (P118,
-#                merged), TRAPCAF, CANDAS-SMPD; none for NTUH, where the
-#                within-plate contrast would rest on a small subset of cases)
+#   plate_adj  - per-cohort plate rule: covariate for PLATE_ADJ_COHORTS, none for
+#                the rest (cohort lists in 00_config_v2.R)
 #   plate_none - no plate term in any cohort
 #   sva        - phenotype-protected SVA in every cohort (written only for
 #                cohorts whose _plate_sva folders exist)
@@ -15,19 +14,13 @@ library(tidyverse)
 source("00_config_v2.R")
 BASE <- PROJECT_DIR
 
-cohorts <- c(p111  = "ELPD",
-             p118 = "UMKLM_KUL",
-             p121  = "NTUH",
-             p136  = "TRAPCAF",
-             p143  = "Nigeria-PD",
-             p149  = "CANDAS-SMPD")
+# cohorts and plate rule are set in 00_config_v2.R (COHORT_LABELS, PLATE_ADJ_COHORTS)
+cohorts <- COHORT_LABELS
 
 plate_rule <- list(
-  plate_adj  = c(p111 = "_plate_adj",  p118 = "_plate_adj",
-  p121 = "_plate_none", p136  = "_plate_adj",  p143  = "_plate_none",
-  p149 = "_plate_adj"),
-  
-plate_none = setNames(rep("_plate_none", length(cohorts)), names(cohorts)),
+  plate_adj  = setNames(ifelse(names(cohorts) %in% PLATE_ADJ_COHORTS, "_plate_adj", "_plate_none"),
+                        names(cohorts)),
+  plate_none = setNames(rep("_plate_none", length(cohorts)), names(cohorts)),
   sva        = setNames(rep("_plate_sva",  length(cohorts)), names(cohorts))
 )
 

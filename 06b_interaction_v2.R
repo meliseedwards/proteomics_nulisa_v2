@@ -11,8 +11,9 @@ source("00_config_v2.R")
 OUT_DIR <- file.path(PROJECT_DIR, "05b_interaction")
 dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
 
-cohorts   <- c(p111 = "ELPD", p118 = "UMKLM_KUL", p121 = "NTUH", p136 = "TRAPCAF", p149 = "CANDAS-SMPD")
-use_plate <- c(p111 = TRUE,   p118 = TRUE,        p121 = FALSE,  p136 = TRUE,      p149 = TRUE)
+# cohorts and plate rule are set in 00_config_v2.R (META_COHORTS, PLATE_ADJ_COHORTS)
+cohorts   <- COHORT_LABELS[COHORT_LABELS %in% META_COHORTS]
+use_plate <- setNames(names(cohorts) %in% PLATE_ADJ_COHORTS, names(cohorts))
 
 # 1. Per-cohort interaction models
 fit_cohort <- function(co) {
