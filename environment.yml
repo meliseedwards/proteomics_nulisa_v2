@@ -17,3 +17,4 @@ dependencies:
   - bioconductor-limma=3.66.0
   - bioconductor-sva=3.58.0
   - snakemake-minimal
+  - make>=4.3   # GNU Make; 4.3+ needed for the Makefile's built-in parallel jobs
