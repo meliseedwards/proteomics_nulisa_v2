@@ -1,5 +1,5 @@
 
-# Config for NULISA proteomics pipeline (v2)
+# Config for NULISA proteomics pipeline (v2): shared by every module
 # Date: October 2026
 # Description: Paths & parameters for NULISA GP2 Pilot proteomics workflow
 
@@ -31,16 +31,17 @@ PLATE_SUFFIX <- switch(PLATE_CORRECTION, none = "_plate_none", covariate = "_pla
 NPQ_SKIP <- 0
 
 # --- Cohorts in the combined analyses ----------------------------------------
-# Single definition, read by 05, 06, 06b and the Makefile (which runs 01-04 for
-# these cohorts by default, so the combined steps have what they need).
-# Cohorts combined by 05, with the labels used in the combined tables and plots
+# Single definition, read by da_case (03 combine, 04 meta, 05 interaction) and the
+# Makefile (which runs preprocessing and per-cohort DA for these cohorts by default,
+# so the combined steps have what they need).
+# Cohorts combined by da_case 03, with the labels used in the combined tables and plots
 COHORT_LABELS <- c(p111 = "ELPD", p118 = "UMKLM_KUL", p121 = "NTUH",
                    p136 = "TRAPCAF", p143 = "Nigeria-PD", p149 = "CANDAS-SMPD")
-# Cohorts modeled with plate as a covariate: 05's plate_adj table, 06b, and the
+# Cohorts modeled with plate as a covariate: da_case 03's plate_adj table, 05, and the
 # Makefile's plate-covariate runs. The rest use no plate term (NTUH: the
 # within-plate contrast would rest on a small subset of cases).
 PLATE_ADJ_COHORTS <- c("p111", "p118", "p136", "p149")
-# Cohorts meta-analysed by 06 and 06b (labels, from COHORT_LABELS)
+# Cohorts meta-analysed by da_case 04 and 05 (labels, from COHORT_LABELS)
 META_COHORTS <- c("ELPD", "UMKLM_KUL", "NTUH", "TRAPCAF", "CANDAS-SMPD")
 META_INPUT   <- env_or("META_INPUT", "plate_adj") # plate_adj = plate adjusted; plate_none = no plate adjustment any cohort
 LOGFC_THRESHOLD <- 0.20
@@ -283,33 +284,31 @@ if (COHORT == "p121") {         # NTUH
   stop("Unknown COHORT: ", COHORT)
 }
 
-# Results directories 
-COHORT_DIR <- switch(COHORT,
-  p111  = "results_p111_v2",
-  p118  = "results_p118_v2",
-  p121  = "results_p121_v2",
-  p136  = "results_p136_v2",
-  p143  = "results_p143_v2",
-  p148  = "results_p148_v2",
-  p149  = "results_p149_v2",
-  p144  = "results_p144_v2",
-  p146  = "results_p146_v2",
-  p144_p146 = "results_p144_p146_v2",
-  p_ppmi = "results_p_ppmi_v2",
-  p_ppmi_v10 = "results_p_ppmi_v10_v2",
-  stop("No COHORT_DIR defined for ", COHORT))
+# --- Results folders ---------------------------------------------------------
+# One folder per module under PROJECT_DIR, one subfolder per cohort:
+#   preprocessing/<cohort>/{load_filter, merge_metadata, sc_drift}
+#   da_case/<cohort>/{da_<plate>, qc_<plate>}
+#   da_case/meta/{DA_all_cohorts_combined_<model>.csv, meta_<model>, interaction}
+# The helpers take a cohort so the combined steps can reach every cohort's files.
+module_dir <- function(module, cohort = COHORT) file.path(PROJECT_DIR, module, cohort)
 
-RESULTS_BASE <- file.path(PROJECT_DIR, paste0(COHORT_DIR, "_filter_", FILTER_MODE))
-RESULTS_DIR  <- paste0(RESULTS_BASE, PLATE_SUFFIX) # used for carrier analyses only
+# preprocessing
+LOAD_FILTER_DIR <- file.path(module_dir("preprocessing"), "load_filter")
+MERGE_DIR       <- file.path(module_dir("preprocessing"), "merge_metadata")
+SC_DRIFT_DIR    <- file.path(module_dir("preprocessing"), "sc_drift")   # not plate-model specific
+SC_DRIFT_FILE   <- file.path(SC_DRIFT_DIR, paste0("sc_drift_", COHORT, ".csv"))
 
-RESULTS_01_DIR <- file.path(RESULTS_BASE, "01_load_filter")
-RESULTS_02_DIR <- file.path(RESULTS_BASE, "02_merge_gp2")
-RESULTS_03_DIR <- file.path(RESULTS_BASE, paste0("03_differential_abundance", PLATE_SUFFIX))
-RESULTS_04_DIR <- file.path(RESULTS_BASE, paste0("04_qc_report", PLATE_SUFFIX))
+# da_case: per cohort and plate model (plate_suffix: "_plate_none", "_plate_adj", "_plate_sva")
+da_dir <- function(plate_suffix = PLATE_SUFFIX, cohort = COHORT)
+  file.path(module_dir("da_case", cohort), paste0("da", plate_suffix))
+qc_dir <- function(plate_suffix = PLATE_SUFFIX, cohort = COHORT)
+  file.path(module_dir("da_case", cohort), paste0("qc", plate_suffix))
+DA_DIR <- da_dir()
+QC_DIR <- qc_dir()
 
-# SC drift script doesn't depend on the DA model, so it lives in RESULTS_BASE
-SC_DRIFT_DIR  <- file.path(RESULTS_BASE, "02b_sc_drift")
-SC_DRIFT_FILE <- file.path(SC_DRIFT_DIR, paste0("sc_drift_", COHORT, ".csv"))
+# da_case: across cohorts
+CASE_META_DIR <- file.path(PROJECT_DIR, "da_case", "meta")
+combined_file <- function(model) file.path(CASE_META_DIR, paste0("DA_all_cohorts_combined_", model, ".csv"))
 
 
 # --- NULISA data files ----------------------------------------------------------
@@ -324,9 +323,12 @@ META6_FILE <- file.path(DATA_DIR, "meta6_genes.csv")
 
 # --- Pipeline output files (downstream scripts reference these) -------------
 
-# The merged SE for whichever cohort is active. Scripts 04, 06, 08 read this.
-SE_FILTERED <- file.path(RESULTS_01_DIR, paste0("se_", COHORT, "_Neuro220_filtered.rds"))
-SE_MERGED   <- file.path(RESULTS_02_DIR, paste0("se_", COHORT, "_Neuro220_with_metadata.rds"))
+# SummarizedExperiments written by preprocessing (01 filtered, 02 with metadata)
+se_merged_file <- function(cohort = COHORT)
+  file.path(module_dir("preprocessing", cohort), "merge_metadata",
+            paste0("se_", cohort, "_Neuro220_with_metadata.rds"))
+SE_FILTERED <- file.path(LOAD_FILTER_DIR, paste0("se_", COHORT, "_Neuro220_filtered.rds"))
+SE_MERGED   <- se_merged_file()
 
 
 # --- Shared parameters ------------------------------------------------------
@@ -455,7 +457,6 @@ stopifnot(
   exists("PANELS"), exists("MATRIX_TYPE"),
   exists("SAMPLE_ID_PATTERN"), exists("VISIT_KEEP"), exists("ID_METHOD"),
   exists("NPQ_DIR"), exists("NPQ_FILE"),
-  exists("COHORT_DIR"), !is.null(COHORT_DIR),
   ID_METHOD %in% c("column", "strip_suffix", "manifest"),
   (ID_METHOD == "manifest") == !is.null(MANIFEST_FILES),
   is.null(SAMPLE_ID_PATTERN) || nzchar(SAMPLE_ID_PATTERN),

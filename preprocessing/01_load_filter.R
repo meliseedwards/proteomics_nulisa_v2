@@ -1,4 +1,4 @@
-# Script 01 (v2): load, filter, & build SummarizedExperiment (SE) objects
+# preprocessing 01: load, filter, & build SummarizedExperiment (SE) objects
 # Date: October 2026
 # Description: Loads NPQ data, filters to study samples, builds SE. 
 
@@ -10,9 +10,9 @@ library(SummarizedExperiment)
 library(tidyverse)
 library(readxl)
 
-source("00_config_v2.R")
+source("config.R")
 
-dir.create(RESULTS_01_DIR, showWarnings = FALSE, recursive = TRUE)
+dir.create(LOAD_FILTER_DIR, showWarnings = FALSE, recursive = TRUE)
 
 
 # 1. Process one panel
@@ -142,7 +142,7 @@ npq_samples <- npq_long %>%
     write.csv(npq_samples %>%
                 filter(DONOR_ID %in% repeat_donors) %>%
                 distinct(SampleName, DONOR_ID, PlateID),
-              file.path(RESULTS_01_DIR, paste0("repeat_donors_", panel_name, ".csv")),
+              file.path(LOAD_FILTER_DIR, paste0("repeat_donors_", panel_name, ".csv")),
               row.names = FALSE)
     if (DROP_REPEAT_DONORS) {
       npq_samples <- npq_samples %>% filter(!DONOR_ID %in% repeat_donors)
@@ -173,7 +173,7 @@ npq_samples <- npq_long %>%
     arrange(desc(pct_below_lod))
   
   write.csv(lod_report,
-            file.path(RESULTS_01_DIR, paste0("lod_report_", panel_name, ".csv")),
+            file.path(LOAD_FILTER_DIR, paste0("lod_report_", panel_name, ".csv")),
             row.names = FALSE)
   
   # print >50%-below-LOD targets, EXCLUDING high-abundance
@@ -204,7 +204,7 @@ npq_samples <- npq_long %>%
   }
 
   write.csv(sample_det,
-            file.path(RESULTS_01_DIR, paste0("sample_detectability_", panel_name, ".csv")),
+            file.path(LOAD_FILTER_DIR, paste0("sample_detectability_", panel_name, ".csv")),
             row.names = FALSE)
 
   # Ensure one value per SampleName x Target before pivoting wide
@@ -309,20 +309,20 @@ npq_samples <- npq_long %>%
         paste(unexpected$Target, collapse = ", "), "\n")
   
   write.csv(target_status,
-            file.path(RESULTS_01_DIR, paste0("target_status_", panel_name, ".csv")),
+            file.path(LOAD_FILTER_DIR, paste0("target_status_", panel_name, ".csv")),
             row.names = FALSE)
   
   
   # Build the SummarizedExperiment (filtered to included targets)
   se <- build_se(npq_wide, sample_meta, target_status, target_subset = targets_pass)
   cat("SE built:", nrow(se), "targets x", ncol(se), "samples\n\n")
-  out_path <- file.path(RESULTS_01_DIR, paste0("se_", COHORT, "_", panel_name, "_filtered.rds"))
+  out_path <- file.path(LOAD_FILTER_DIR, paste0("se_", COHORT, "_", panel_name, "_filtered.rds"))
   saveRDS(se, out_path)
   return(se)
 }
 
 # 2. Build a SummarizedExperiment from wide data
-# target QC table is stored in rowData so 03 can use it
+# target QC table is stored in rowData so da_case can use it
 build_se <- function(wide_df, sample_meta, target_status, target_subset = NULL) {
   df <- wide_df
   if (!is.null(target_subset)) {
@@ -368,6 +368,6 @@ summary_df <- data.frame(
   )
 
 # 4. Save summary
-write.csv(summary_df, file.path(RESULTS_01_DIR, paste0(COHORT, "_load_summary.csv")),
+write.csv(summary_df, file.path(LOAD_FILTER_DIR, paste0(COHORT, "_load_summary.csv")),
           row.names = FALSE)
 print(summary_df)

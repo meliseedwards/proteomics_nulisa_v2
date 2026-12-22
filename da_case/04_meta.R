@@ -1,4 +1,4 @@
-# Script 06: Random-effects meta-analysis of per-cohort DA results
+# da_case 04: random-effects meta-analysis of per-cohort DA results
 # Date: October 2026
 # Description: For each target, we combine the cohort-level per-target
 #              linear-model estimates (logFC = PD - Control, ordinary SE)
@@ -10,16 +10,16 @@
 library(tidyverse)
 library(metafor)
 
-source("00_config_v2.R")
+source("config.R")
 
-META_DIR <- file.path(PROJECT_DIR, paste0("05_meta_", META_INPUT))
+META_DIR <- file.path(CASE_META_DIR, paste0("meta_", META_INPUT))
 dir.create(META_DIR, showWarnings = FALSE, recursive = TRUE)
 
 cat("META | input:", META_INPUT, "| cohorts:", paste(META_COHORTS, collapse = ", "), "\n")
 
 
 # 1. Load the combined DA table 
-da_all <- read.csv(file.path(PROJECT_DIR, paste0("DA_all_cohorts_combined_", META_INPUT, ".csv")),
+da_all <- read.csv(combined_file(META_INPUT),
                    stringsAsFactors = FALSE)
 
 # Alert if missing cohorts

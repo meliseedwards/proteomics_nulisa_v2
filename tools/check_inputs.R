@@ -3,7 +3,7 @@
 # Run by make before each cohort's first step; COHORT etc. come from the environment.
 # By hand: COHORT=p118 Rscript tools/check_inputs.R
 
-source("00_config_v2.R")   # run from the repo root
+source("config.R")   # run from the repo root
 
 paths <- c(
   file.path(NPQ_DIR, NPQ_FILE),

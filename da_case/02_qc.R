@@ -1,4 +1,4 @@
-# Script 04 v2: Quality Control Tables + Figures
+# da_case 02: Quality Control Tables + Figures
 # Date: August 2026
 # Description: Post-DA quality control for Neuro220 panel. 
 
@@ -10,9 +10,9 @@ library(tidyverse)
 library(lme4)
 library(readxl)
 
-source("00_config_v2.R")
+source("config.R")
 
-dir.create(RESULTS_04_DIR, showWarnings = FALSE, recursive = TRUE)
+dir.create(QC_DIR, showWarnings = FALSE, recursive = TRUE)
 
 
 
@@ -31,13 +31,13 @@ CANDIDATE_COVARIATES <- c("phenotype_clean", "PlateID", "age", "sex_clean",
 
 # function to save png
 save_png <- function(plot, name, panel, w = 10, h = 7) {
-  ggsave(file.path(RESULTS_04_DIR, paste0(name, "_", panel, ".png")),
+  ggsave(file.path(QC_DIR, paste0(name, "_", panel, ".png")),
          plot, width = w, height = h, dpi = 300)
 }
 
 
 # 1. Cohort 
-# identical to build_cohort() in script 03.
+# identical to build_cohort() in R/da_functions.R.
 prepare_cohort <- function(se) {
   meta <- as.data.frame(colData(se))
   keep <- meta$phenotype_clean %in% c("PD", "Control")
@@ -114,11 +114,11 @@ skewness <- function(x) {
 
 
 # 3. CV from SC controls 
-# Computed in 02b_SC_drift_v2.R: pooled replicates across plates, sd/mean on
+# Computed in preprocessing/03_sc_drift.R: pooled replicates across plates, sd/mean on
 # unlogged values, below-LOD excluded. Equivalent to NULISAseqR::interCV with
 # useMean = FALSE, method = "count" (the settings Banner used in the TAP report.)
 if (!file.exists(SC_DRIFT_FILE)) 
-  stop("SC drift file not found - run 02b_SC_drift_v2.R first:\n  ", SC_DRIFT_FILE)
+  stop("SC drift file not found - run preprocessing/03_sc_drift.R first:\n  ", SC_DRIFT_FILE)
 
 cv_tbl <- read.csv(SC_DRIFT_FILE) %>%
   select(Target, intra_cv = intra_cv_median, intra_cv_max, worst_plate, inter_cv)
@@ -184,7 +184,7 @@ run_qc_panel <- function(se_path, npq_file, panel_name, da_file) {
   # Fix jumbled Aβ target names
   npq_long$Target <- fix_target_names(npq_long$Target)
 
-  # same aliases as Script 01
+  # same aliases as preprocessing 01
   if ("SampleMatrixType" %in% names(npq_long))
     npq_long <- dplyr::rename(npq_long, Biofluid = SampleMatrixType)
   if ("targetLOD_NPQ" %in% names(npq_long))
@@ -241,7 +241,7 @@ run_qc_panel <- function(se_path, npq_file, panel_name, da_file) {
                    good_intra_cv, cv_measurable, good_inter_cv, well_detected))
   }
 
-  write.csv(qc_target, file.path(RESULTS_04_DIR,
+  write.csv(qc_target, file.path(QC_DIR,
             paste0("qc_target_", panel_name, ".csv")), row.names = FALSE)
 
 
@@ -260,7 +260,7 @@ run_qc_panel <- function(se_path, npq_file, panel_name, da_file) {
     mutate(delta_median = round(median_npq - median(median_npq, na.rm = TRUE), 3)) %>%
     ungroup()
   rm(npq_long); invisible(gc(FALSE))   # ~380k rows, free it before the figures
-  write.csv(target_by_plate, file.path(RESULTS_04_DIR,
+  write.csv(target_by_plate, file.path(QC_DIR,
             paste0("qc_target_by_plate_", panel_name, ".csv")), row.names = FALSE)
 
 
@@ -279,7 +279,7 @@ run_qc_panel <- function(se_path, npq_file, panel_name, da_file) {
            pct_above_lod, detectability_flag, phenotype_clean,
            age, sex_clean) %>%
     left_join(pc_df %>% select(SampleName, PC1:PC5), by = "SampleName")
-  write.csv(qc_sample, file.path(RESULTS_04_DIR,
+  write.csv(qc_sample, file.path(QC_DIR,
             paste0("qc_sample_", panel_name, ".csv")), row.names = FALSE)
 
 
@@ -318,7 +318,7 @@ run_qc_panel <- function(se_path, npq_file, panel_name, da_file) {
       sum(!qc_plate$run_detect_pass), " of ", nrow(qc_plate), "\n", sep = "")
   if (sum(!qc_plate$run_detect_pass) > nrow(qc_plate) / 2)
     cat("Note: kept low-detectability targets lower this metric, not a plate failure\n")
-  write.csv(qc_plate, file.path(RESULTS_04_DIR,
+  write.csv(qc_plate, file.path(QC_DIR,
             paste0("qc_plate_", panel_name, ".csv")), row.names = FALSE)
 
 
@@ -329,7 +329,7 @@ run_qc_panel <- function(se_path, npq_file, panel_name, da_file) {
                         stringsAsFactors = FALSE) %>%
     mutate(r2 = round(map2_dbl(PC, covariate,
                     ~ pc_r2(pc_meta[[.x]], pc_meta[[.y]])), 4))
-  write.csv(cov_r2, file.path(RESULTS_04_DIR,
+  write.csv(cov_r2, file.path(QC_DIR,
             paste0("qc_covariate_pc_r2_", panel_name, ".csv")), row.names = FALSE)
 
   top_cov <- cov_r2 %>%
@@ -381,7 +381,7 @@ zero_report <- lapply(rownames(ex), function(t) {
   arrange(desc(zero_gap), desc(pct_zero))
 
 write.csv(zero_report,
-          file.path(RESULTS_04_DIR, paste0("zero_report_", panel_name, ".csv")),
+          file.path(QC_DIR, paste0("zero_report_", panel_name, ".csv")),
           row.names = FALSE)
 
 # put the zero columns on qc_target too, so one file has every flag
@@ -389,7 +389,7 @@ qc_target <- qc_target %>%
   left_join(zero_report %>% select(Target, zero_gap, zero_imbalance_flag),
             by = "Target")
 
-write.csv(qc_target, file.path(RESULTS_04_DIR,
+write.csv(qc_target, file.path(QC_DIR,
           paste0("qc_target_", panel_name, ".csv")), row.names = FALSE)
 
 cat("targets with any exact zeros:", sum(zero_report$pct_zero > 0), "of", nrow(zero_report), "\n")
@@ -647,7 +647,7 @@ for (p in PANELS) {
     se_path  = SE_PATHS[[p]],
     npq_file   = NPQ_FILES[[p]],
     panel_name = p,
-    da_file    = file.path(RESULTS_03_DIR, paste0("DA_results_all_", p, ".csv")))
+    da_file    = file.path(DA_DIR, paste0("DA_results_all_", p, ".csv")))
 }
 
 # 7. Summary 
@@ -665,5 +665,5 @@ qc_summary <- bind_rows(lapply(PANELS, function(p) data.frame(
   n_zero_imbalance  = sum(qc[[p]]$zero_imbalance_flag, na.rm = TRUE),
   n_detect_unmeasurable = sum(!qc[[p]]$detect_measurable))))
 
-write.csv(qc_summary, file.path(RESULTS_04_DIR, "qc_summary.csv"), row.names = FALSE)
+write.csv(qc_summary, file.path(QC_DIR, "qc_summary.csv"), row.names = FALSE)
 print(qc_summary)
