@@ -1,0 +1,11 @@
+old,new
+^results_(.+)_v2_filter_none/01_load_filter/,preprocessing/\1/load_filter/
+^results_(.+)_v2_filter_none/02_merge_gp2/,preprocessing/\1/merge_metadata/
+^results_(.+)_v2_filter_none/02b_sc_drift/,preprocessing/\1/sc_drift/
+^results_(.+)_v2_filter_none/03_differential_abundance_(plate_[a-z]+)/,da_case/\1/da_\2/
+^results_(.+)_v2_filter_none/04_qc_report_(plate_[a-z]+)/,da_case/\1/qc_\2/
+^DA_all_cohorts_combined_,da_case/meta/DA_all_cohorts_combined_
+^05_meta_(plate_[a-z]+)/,da_case/meta/meta_\1/
+^05b_interaction/,da_case/meta/interaction/
+^results_(.+)_v2_filter_none/02c_carrier_status/,
+^results_(.+)_v2_filter_none/03b_carrier_DA_,

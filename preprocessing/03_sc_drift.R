@@ -1,4 +1,4 @@
-# Script 02b: Sample control (SC) drift across plates, per target
+# preprocessing 03: sample control (SC) drift across plates, per target
 # Date: August 2026
 # Description: SC wells are pooled plasma that aren't used in normalization,
 #              so plate-to-plate differences in them are technical, not
@@ -11,7 +11,7 @@ library(SummarizedExperiment)
 library(tidyverse)
 library(readxl)
 
-source("~/proteomics_nulisa/scripts/nulisa_pipeline_v2/quick_pass/00_config_v2.R")
+source("config.R")
 
 dir.create(SC_DRIFT_DIR, showWarnings = FALSE, recursive = TRUE)
 

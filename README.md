@@ -10,21 +10,43 @@ Differential abundance runs first; quality control annotates the results afterwa
 
 Removed before modelling: assay control wells, samples with no resolvable donor ID, donors with more than one sample, samples that are not PD or control or lack covariates, probable sample swaps (proteomic APOE4 readout disagrees with APOE genotype), and samples below 20% detectability (total assay failure).
 
-## Scripts
+## Layout
 
-Run in order. Set `COHORT` and `PLATE_CORRECTION` in `00_config_v2.R`, then run 01–04 for that cohort. Repeat for each cohort, then run 05–06b once.
+The pipeline is split into modules. Each has its own folder of numbered scripts, a README, and its make rules (`<module>/<module>.mk`). Shared code sits at the top level.
 
-| Script | Purpose |
+| Path | Contents |
 |---|---|
-| `00_config_v2.R` | Cohort settings, file paths, thresholds, target categories, meta-analysis cohorts |
-| `01_load_filter_v2.R` | Load NPQ, resolve donor IDs, compute detectability, build a SummarizedExperiment |
-| `02a_merge_v2.R` | Join GP2 release metadata (manifest fallback), harmonise phenotype and sex |
-| `02b_SC_drift_v2.R` | Plate drift and intra-/inter-plate CV from sample control wells |
-| `03_DA_v2.R` | Differential abundance per target, sensitivity refits, QC annotation |
-| `04_QC_v2.R` | Plate ICC, PCA covariate screen, zero report, QC figures |
-| `05_combine_da_results.R` | Stack per-cohort results into one table per plate model |
-| `06_meta_v2.R` | Meta-analysis across cohorts |
-| `06b_interaction_v2.R` | Phenotype × sex and phenotype × age interactions, meta-analysed |
+| `config.R` | Shared settings: paths, cohort blocks, thresholds, target categories, cohort lists, results folders |
+| `R/da_functions.R` | Shared differential-abundance functions |
+| `preprocessing/` | Load, filter and annotate each cohort's NULISA data ([README](preprocessing/README.md)) |
+| `da_case/` | PD vs Control differential abundance, QC and meta-analysis ([README](da_case/README.md)) |
+| `tools/` | Input checks and run-to-run comparison |
+| `Makefile` | Shared make settings and entry points; includes each module's rules |
+
+New analyses go in their own module folder, read preprocessing's outputs, and use the shared functions.
+
+## Running
+
+Run with `make` from the repo root. Results go to `PROJECT_DIR` in `config.R`; `make OUT=<dir>` overrides it for one run.
+
+```
+make                 # preprocessing, then case-control DA per cohort and meta-analysis
+make preprocessing   # preprocessing only
+make help            # settings, their defaults and the current results folder
+```
+
+Only steps whose script, config or upstream step changed are re-run, up to 12 at a time (`JOBS=`). Each cohort's input files are checked before it runs. Logs go to `<OUT>/logs`. `COHORTS` and `COHORTS_ADJ` (cohorts that also get a plate-covariate run) default to the cohort lists in `config.R` (`COHORT_LABELS`, `PLATE_ADJ_COHORTS`), which the da_case combine, meta and interaction steps also read, and can be overridden on the command line.
+
+To run a script by hand instead, run it from the repo root with `COHORT` and `PLATE_CORRECTION` set (as environment variables, or the defaults in `config.R`), e.g. `COHORT=p118 PLATE_CORRECTION=covariate Rscript da_case/01_da.R`.
+
+Results mirror the modules:
+
+```
+<OUT>/preprocessing/<cohort>/{load_filter, merge_metadata, sc_drift}
+<OUT>/da_case/<cohort>/{da_<plate>, qc_<plate>}
+<OUT>/da_case/meta/{DA_all_cohorts_combined_<model>.csv, meta_<model>, interaction}
+<OUT>/.stamps, <OUT>/logs
+```
 
 ## Input data
 
@@ -48,7 +70,7 @@ Two sensitivity refits accompany each result: one without samples carrying an as
 
 ## Meta-analysis
 
-`05_combine_da_results.R` writes `DA_all_cohorts_combined_<model>.csv` for `plate_adj` (per-cohort plate rule) and `plate_none`. `06_meta_v2.R` reads the one named by `META_INPUT` and the cohorts in `META_COHORTS`, and fits per target with `metafor::rma`:
+`da_case/03_combine.R` writes `DA_all_cohorts_combined_<model>.csv` for `plate_adj` (per-cohort plate rule) and `plate_none`. `da_case/04_meta.R` reads the one named by `META_INPUT` and the cohorts in `META_COHORTS`, and fits per target with `metafor::rma`:
 
 - Random effects (REML), z-test: primary
 - Fixed effect: alongside

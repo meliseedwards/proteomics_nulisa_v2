@@ -1,6 +1,6 @@
-# Script 02a (v2): Merge GP2 Master Key (R12) with NULISA Data
+# preprocessing 02: merge GP2 Master Key (R12) with NULISA data
 # Date: October 2026
-# Description: Loads SE objects from Script 01, joins the GP2 master key
+# Description: Loads SE objects from preprocessing 01, joins the GP2 master key
 #              using cohort donor ID, adds clinical metadata (diagnosis,
 #              age, sex, ancestry) to colData, harmonizes phenotype to
 #              PD/Control, and saves updated SE objects.
@@ -11,9 +11,9 @@ library(SummarizedExperiment)
 library(tidyverse)
 library(readxl)
 
-source("~/proteomics_nulisa/scripts/nulisa_pipeline_v2/quick_pass/00_config_v2.R")
+source("config.R")
 
-dir.create(RESULTS_02_DIR, showWarnings = FALSE, recursive = TRUE)
+dir.create(MERGE_DIR, showWarnings = FALSE, recursive = TRUE)
 
 
 # 1. Load master key 
@@ -53,7 +53,7 @@ if (nrow(duplicated_ids) > 0) {
 # 2. Merge metadata into SE
 merge_metadata <- function(se_path, panel_name) {
 
-  # load SE object from Script 01
+  # load SE object from preprocessing 01
   se <- readRDS(se_path)
 
   # extract current colData; DONOR_ID is the join key
@@ -149,7 +149,7 @@ merge_metadata <- function(se_path, panel_name) {
   colData(se) <- DataFrame(merged_meta)
 
 # save updated SE
-out_path <- file.path(RESULTS_02_DIR,
+out_path <- file.path(MERGE_DIR,
                         paste0("se_", COHORT, "_", panel_name, "_with_metadata.rds"))
 saveRDS(se, out_path)
   cat("Saved:", basename(out_path), "\n")
@@ -163,7 +163,7 @@ saveRDS(se, out_path)
     select(SampleName, DONOR_ID, PlateID, SampleQC, pct_above_lod)
   if (nrow(unmatched_ids) > 0) {
     write.csv(unmatched_ids,
-              file.path(RESULTS_02_DIR,
+              file.path(MERGE_DIR,
                         paste0("not_in_r12_", COHORT, "_", panel_name, ".csv")),
               row.names = FALSE)
     cat("Wrote ", nrow(unmatched_ids),
@@ -202,6 +202,6 @@ for (p in PANELS) summaries[[p]] <- merge_metadata(SE_IN[[p]], p)
 # 4. Save merge summary
 summary_df <- bind_rows(summaries)
 write.csv(summary_df,
-          file.path(RESULTS_02_DIR, paste0(COHORT, "_merge_summary.csv")),
+          file.path(MERGE_DIR, paste0(COHORT, "_merge_summary.csv")),
           row.names = FALSE)
 print(summary_df)

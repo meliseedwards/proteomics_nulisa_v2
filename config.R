@@ -1,5 +1,5 @@
 
-# Config for NULISA proteomics pipeline (v2)
+# Config for NULISA proteomics pipeline (v2): shared by every module
 # Date: October 2026
 # Description: Paths & parameters for NULISA GP2 Pilot proteomics workflow
 
@@ -7,17 +7,19 @@
 
 
 # --- VM Paths -----------------------------------------------------------------
-BUCKET_DIR   <- "~/proteomics_bucket/proteomics"
+BUCKET_DIR   <- "/mnt/expansion_working/proteomics" # "~/proteomics_bucket/proteomics"
 DATA_DIR     <- file.path(BUCKET_DIR, "metadata")
 MANIFEST_DIR <- file.path(DATA_DIR, "GP2_nulisa_manifests")
-PROJECT_DIR <- "/mnt/output/proteomics/results/nulisa_v2"
+# Environment variables (set by the Makefile) override these defaults; unset or empty = default.
+env_or <- function(var, default) { x <- Sys.getenv(var); if (nzchar(x)) x else default }
+PROJECT_DIR <- env_or("PROJECT_DIR", "/mnt/output/proteomics/results/nulisa_v2")
 
 
 
 # --- Cohort to analyze --------------------------------------------------------
 # to run full pipeline, change cohort and plate correction, source 00, then run 01-07. 
-COHORT <- "p118"  
-PLATE_CORRECTION <- "covariate" # none, covariate, sva
+COHORT <- env_or("COHORT", "p118")
+PLATE_CORRECTION <- env_or("PLATE_CORRECTION", "covariate") # none, covariate, sva
 
 # "default" = the NA/zero thresholds below; "none" = no NA or zero filtering.
 FILTER_MODE <- "none"
@@ -28,9 +30,20 @@ PLATE_SUFFIX <- switch(PLATE_CORRECTION, none = "_plate_none", covariate = "_pla
 # skip only for ppmi files 
 NPQ_SKIP <- 0
 
-# --- Meta-analysis cohorts ---------------------------------------------------
+# --- Cohorts in the combined analyses ----------------------------------------
+# Single definition, read by da_case (03 combine, 04 meta, 05 interaction) and the
+# Makefile (which runs preprocessing and per-cohort DA for these cohorts by default,
+# so the combined steps have what they need).
+# Cohorts combined by da_case 03, with the labels used in the combined tables and plots
+COHORT_LABELS <- c(p111 = "ELPD", p118 = "UMKLM_KUL", p121 = "NTUH",
+                   p136 = "TRAPCAF", p143 = "Nigeria-PD", p149 = "CANDAS-SMPD")
+# Cohorts modeled with plate as a covariate: da_case 03's plate_adj table, 05, and the
+# Makefile's plate-covariate runs. The rest use no plate term (NTUH: the
+# within-plate contrast would rest on a small subset of cases).
+PLATE_ADJ_COHORTS <- c("p111", "p118", "p136", "p149")
+# Cohorts meta-analysed by da_case 04 and 05 (labels, from COHORT_LABELS)
 META_COHORTS <- c("ELPD", "UMKLM_KUL", "NTUH", "TRAPCAF", "CANDAS-SMPD")
-META_INPUT   <- "plate_adj" # plate_adj = plate adjusted; plate_none = no plate adjustment any cohort
+META_INPUT   <- env_or("META_INPUT", "plate_adj") # plate_adj = plate adjusted; plate_none = no plate adjustment any cohort
 LOGFC_THRESHOLD <- 0.20
 
 if (COHORT == "p121") {         # NTUH 
@@ -50,7 +63,7 @@ if (COHORT == "p121") {         # NTUH
   MANIFEST_FILES     <- NULL
   MANIFEST_SAMPLE_COL <- NULL
   MANIFEST_GP2ID_COL  <- NULL
-  NPQ_DIR  <- file.path(BUCKET_DIR, "P121 GP2")
+  NPQ_DIR  <- file.path(BUCKET_DIR, "P121 GP2", "nulisa")
   NPQ_FILE <- "P121_BSHRI_NULISAseq_Neuro220_NPQ_06092026.xlsx"
 
 } else if (COHORT == "p118") {          # UMKLM AND KUL COMBINED
@@ -66,7 +79,7 @@ if (COHORT == "p121") {         # NTUH
   EXCLUDE_FROM_DA    <- c("APOE4")
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
-  NPQ_DIR            <- file.path(BUCKET_DIR, "P118 GP2")
+  NPQ_DIR            <- file.path(BUCKET_DIR, "P118 GP2", "nulisa")
   NPQ_FILE           <- "P118_BSHRI_NULISAseq_Neuro220_NPQ_06082026.xlsx"
   MANIFEST_FILES     <- c("UMKLM_selfQCV2_2026-01-23_m11.csv",
                           "KUL_selfQCV2_2026-01-23_m4.csv")
@@ -86,7 +99,7 @@ if (COHORT == "p121") {         # NTUH
   EXCLUDE_FROM_DA    <- c("APOE4")
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
-  NPQ_DIR            <- file.path(BUCKET_DIR, "P149 GP2")
+  NPQ_DIR            <- file.path(BUCKET_DIR, "P149 GP2", "nulisa")
   NPQ_FILE           <- "P149_BSHRI_NULISAseq_Neuro220Panel_NPQ_08112026.xlsx"
   MANIFEST_FILES     <- "CANDAS-SMPD_selfQCV2_2026-04-09_m2.csv"
   MANIFEST_SAMPLE_COL <- "sample_id"
@@ -105,7 +118,7 @@ if (COHORT == "p121") {         # NTUH
   EXCLUDE_FROM_DA    <- c("APOE4")
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
-  NPQ_DIR            <- file.path(BUCKET_DIR, "P136 GP2")
+  NPQ_DIR            <- file.path(BUCKET_DIR, "P136 GP2", "nulisa")
   NPQ_FILE           <- "P136_NEW_BSHRI_NULISAseq_Neuro220Panel_NPQ_0825262026.xlsx"
   MANIFEST_FILES     <- c("TRAPCAF_selfQCV2_2026-02-26_m2.csv",
                           "TRAPCAF_selfQCV2_2026-02-26_m3.csv")
@@ -125,7 +138,7 @@ if (COHORT == "p121") {         # NTUH
   EXCLUDE_FROM_DA    <- c("APOE4")
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
-  NPQ_DIR            <- file.path(BUCKET_DIR, "P148 GP2")
+  NPQ_DIR            <- file.path(BUCKET_DIR, "P148 GP2", "nulisa")
   NPQ_FILE           <- "P148_BSHRI_NULISAseq_Neuro220Panel_NPQ_08112026.xlsx"
   MANIFEST_FILES     <- "PROSPECT_selfQCV2_2026-03-27_m19.csv"
   MANIFEST_SAMPLE_COL <- "sample_id"
@@ -144,7 +157,7 @@ if (COHORT == "p121") {         # NTUH
   EXCLUDE_FROM_DA    <- c("APOE4")
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
-  NPQ_DIR            <- file.path(BUCKET_DIR, "P143 GP2")
+  NPQ_DIR            <- file.path(BUCKET_DIR, "P143 GP2", "nulisa")
   NPQ_FILE           <- "P143_BSHRI_NULISAseq_Neuro220Panel_NPQ_08112026.xlsx"
   MANIFEST_FILES     <- c("Nigeria-PD_selfQCV2_2026-03-30_m5.csv",
                           "Nigeria-PD_selfQCV2_2026-01-07_m3.csv")
@@ -164,7 +177,7 @@ if (COHORT == "p121") {         # NTUH
   EXCLUDE_FROM_DA    <- c("APOE4")
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
-  NPQ_DIR            <- file.path(BUCKET_DIR, "P111 GP2")
+  NPQ_DIR            <- file.path(BUCKET_DIR, "P111 GP2", "nulisa")
   NPQ_FILE           <- "P111_BSHRI_NULISAseq_Neuro220_NPQ_06082026.xlsx"
   MANIFEST_FILES     <- "ELPD_selfQCV2_2026-01-07_m3.csv"
   MANIFEST_SAMPLE_COL <- "GP2sampleID"
@@ -183,7 +196,7 @@ if (COHORT == "p121") {         # NTUH
   EXCLUDE_FROM_DA    <- c("APOE4")
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
-  NPQ_DIR            <- file.path(BUCKET_DIR, "P144 GP2")
+  NPQ_DIR            <- file.path(BUCKET_DIR, "P144 GP2", "nulisa")
   NPQ_FILE           <- "P144_BSHRI_NULISAseq_Neuro220Panel_NPQ_0814262026.xlsx"
   MANIFEST_FILES     <- "LARGEPD_selfQCV2_2026-04-09_m3.csv"
   MANIFEST_SAMPLE_COL <- "sample_id"
@@ -202,7 +215,7 @@ if (COHORT == "p121") {         # NTUH
   EXCLUDE_FROM_DA    <- c("APOE4")
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
-  NPQ_DIR            <- file.path(BUCKET_DIR, "P146 GP2")
+  NPQ_DIR            <- file.path(BUCKET_DIR, "P146 GP2", "nulisa")
   NPQ_FILE           <- "P146_BSHRI_NULISAseq_Neuro220Panel_NPQ_08122026.xlsx"
   MANIFEST_FILES     <- "PDGNRTN_selfQCV2_2026-04-07_m23.csv"
   MANIFEST_SAMPLE_COL <- "sample_id"
@@ -222,8 +235,8 @@ if (COHORT == "p121") {         # NTUH
   USE_CURATED        <- FALSE
   SAMPLE_ID_PATTERN  <- NULL
   NPQ_DIR            <- BUCKET_DIR
-  NPQ_FILE           <- c("P144 GP2/P144_BSHRI_NULISAseq_Neuro220Panel_NPQ_0814262026.xlsx",
-                      "P146 GP2/P146_BSHRI_NULISAseq_Neuro220Panel_NPQ_08122026.xlsx")
+  NPQ_FILE           <- c("P144 GP2/nulisa/P144_BSHRI_NULISAseq_Neuro220Panel_NPQ_0814262026.xlsx",
+                      "P146 GP2/nulisa/P146_BSHRI_NULISAseq_Neuro220Panel_NPQ_08122026.xlsx")
   MANIFEST_FILES     <- c("LARGEPD_selfQCV2_2026-04-09_m3.csv", "PDGNRTN_selfQCV2_2026-04-07_m23.csv")
   MANIFEST_SAMPLE_COL <- c("sample_id", "alternative_id1") 
   MANIFEST_GP2ID_COL  <- "GP2ID"
@@ -271,33 +284,31 @@ if (COHORT == "p121") {         # NTUH
   stop("Unknown COHORT: ", COHORT)
 }
 
-# Results directories 
-COHORT_DIR <- switch(COHORT,
-  p111  = "results_p111_v2",
-  p118  = "results_p118_v2",
-  p121  = "results_p121_v2",
-  p136  = "results_p136_v2",
-  p143  = "results_p143_v2",
-  p148  = "results_p148_v2",
-  p149  = "results_p149_v2",
-  p144  = "results_p144_v2",
-  p146  = "results_p146_v2",
-  p144_p146 = "results_p144_p146_v2",
-  p_ppmi = "results_p_ppmi_v2",
-  p_ppmi_v10 = "results_p_ppmi_v10_v2",
-  stop("No COHORT_DIR defined for ", COHORT))
+# --- Results folders ---------------------------------------------------------
+# One folder per module under PROJECT_DIR, one subfolder per cohort:
+#   preprocessing/<cohort>/{load_filter, merge_metadata, sc_drift}
+#   da_case/<cohort>/{da_<plate>, qc_<plate>}
+#   da_case/meta/{DA_all_cohorts_combined_<model>.csv, meta_<model>, interaction}
+# The helpers take a cohort so the combined steps can reach every cohort's files.
+module_dir <- function(module, cohort = COHORT) file.path(PROJECT_DIR, module, cohort)
 
-RESULTS_BASE <- file.path(PROJECT_DIR, paste0(COHORT_DIR, "_filter_", FILTER_MODE))
-RESULTS_DIR  <- paste0(RESULTS_BASE, PLATE_SUFFIX) # used for carrier analyses only
+# preprocessing
+LOAD_FILTER_DIR <- file.path(module_dir("preprocessing"), "load_filter")
+MERGE_DIR       <- file.path(module_dir("preprocessing"), "merge_metadata")
+SC_DRIFT_DIR    <- file.path(module_dir("preprocessing"), "sc_drift")   # not plate-model specific
+SC_DRIFT_FILE   <- file.path(SC_DRIFT_DIR, paste0("sc_drift_", COHORT, ".csv"))
 
-RESULTS_01_DIR <- file.path(RESULTS_BASE, "01_load_filter")
-RESULTS_02_DIR <- file.path(RESULTS_BASE, "02_merge_gp2")
-RESULTS_03_DIR <- file.path(RESULTS_BASE, paste0("03_differential_abundance", PLATE_SUFFIX))
-RESULTS_04_DIR <- file.path(RESULTS_BASE, paste0("04_qc_report", PLATE_SUFFIX))
+# da_case: per cohort and plate model (plate_suffix: "_plate_none", "_plate_adj", "_plate_sva")
+da_dir <- function(plate_suffix = PLATE_SUFFIX, cohort = COHORT)
+  file.path(module_dir("da_case", cohort), paste0("da", plate_suffix))
+qc_dir <- function(plate_suffix = PLATE_SUFFIX, cohort = COHORT)
+  file.path(module_dir("da_case", cohort), paste0("qc", plate_suffix))
+DA_DIR <- da_dir()
+QC_DIR <- qc_dir()
 
-# SC drift script doesn't depend on the DA model, so it lives in RESULTS_BASE
-SC_DRIFT_DIR  <- file.path(RESULTS_BASE, "02b_sc_drift")
-SC_DRIFT_FILE <- file.path(SC_DRIFT_DIR, paste0("sc_drift_", COHORT, ".csv"))
+# da_case: across cohorts
+CASE_META_DIR <- file.path(PROJECT_DIR, "da_case", "meta")
+combined_file <- function(model) file.path(CASE_META_DIR, paste0("DA_all_cohorts_combined_", model, ".csv"))
 
 
 # --- NULISA data files ----------------------------------------------------------
@@ -312,9 +323,12 @@ META6_FILE <- file.path(DATA_DIR, "meta6_genes.csv")
 
 # --- Pipeline output files (downstream scripts reference these) -------------
 
-# The merged SE for whichever cohort is active. Scripts 04, 06, 08 read this.
-SE_FILTERED <- file.path(RESULTS_01_DIR, paste0("se_", COHORT, "_Neuro220_filtered.rds"))
-SE_MERGED   <- file.path(RESULTS_02_DIR, paste0("se_", COHORT, "_Neuro220_with_metadata.rds"))
+# SummarizedExperiments written by preprocessing (01 filtered, 02 with metadata)
+se_merged_file <- function(cohort = COHORT)
+  file.path(module_dir("preprocessing", cohort), "merge_metadata",
+            paste0("se_", cohort, "_Neuro220_with_metadata.rds"))
+SE_FILTERED <- file.path(LOAD_FILTER_DIR, paste0("se_", COHORT, "_Neuro220_filtered.rds"))
+SE_MERGED   <- se_merged_file()
 
 
 # --- Shared parameters ------------------------------------------------------
@@ -443,7 +457,6 @@ stopifnot(
   exists("PANELS"), exists("MATRIX_TYPE"),
   exists("SAMPLE_ID_PATTERN"), exists("VISIT_KEEP"), exists("ID_METHOD"),
   exists("NPQ_DIR"), exists("NPQ_FILE"),
-  exists("COHORT_DIR"), !is.null(COHORT_DIR),
   ID_METHOD %in% c("column", "strip_suffix", "manifest"),
   (ID_METHOD == "manifest") == !is.null(MANIFEST_FILES),
   is.null(SAMPLE_ID_PATTERN) || nzchar(SAMPLE_ID_PATTERN),

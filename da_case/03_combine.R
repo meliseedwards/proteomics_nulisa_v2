@@ -1,40 +1,32 @@
 # Combine per-cohort DA results into one table per model.
 #
 # One row per cohort x target: the per-target linear-model estimate (logFC, SE,
-# p) from Script 03 plus the QC annotations from Script 04. Written once per
+# p) from da_case 01 plus the QC annotations from da_case 02. Written once per
 # model so the meta-analysis can be run on each:
-#   plate_adj  - per-cohort plate rule (covariate for ELPD, UMKLM_KUL (P118,
-#                merged), TRAPCAF, CANDAS-SMPD; none for NTUH, where the
-#                within-plate contrast would rest on a small subset of cases)
+#   plate_adj  - per-cohort plate rule: covariate for PLATE_ADJ_COHORTS, none for
+#                the rest (cohort lists in config.R)
 #   plate_none - no plate term in any cohort
 #   sva        - phenotype-protected SVA in every cohort (written only for
 #                cohorts whose _plate_sva folders exist)
 
 library(tidyverse)
 
-source("~/proteomics_nulisa/scripts/nulisa_pipeline_v2/quick_pass/00_config_v2.R")
-BASE <- PROJECT_DIR
+source("config.R")
+dir.create(CASE_META_DIR, showWarnings = FALSE, recursive = TRUE)
 
-cohorts <- c(p111  = "ELPD",
-             p118 = "UMKLM_KUL",
-             p121  = "NTUH",
-             p136  = "TRAPCAF",
-             p143  = "Nigeria-PD",
-             p149  = "CANDAS-SMPD")
+# cohorts and plate rule are set in config.R (COHORT_LABELS, PLATE_ADJ_COHORTS)
+cohorts <- COHORT_LABELS
 
 plate_rule <- list(
-  plate_adj  = c(p111 = "_plate_adj",  p118 = "_plate_adj",
-  p121 = "_plate_none", p136  = "_plate_adj",  p143  = "_plate_none",
-  p149 = "_plate_adj"),
-  
-plate_none = setNames(rep("_plate_none", length(cohorts)), names(cohorts)),
+  plate_adj  = setNames(ifelse(names(cohorts) %in% PLATE_ADJ_COHORTS, "_plate_adj", "_plate_none"),
+                        names(cohorts)),
+  plate_none = setNames(rep("_plate_none", length(cohorts)), names(cohorts)),
   sva        = setNames(rep("_plate_sva",  length(cohorts)), names(cohorts))
 )
 
 read_cohort <- function(co, label, sfx) {
-  base <- file.path(BASE, paste0("results_", co, "_v2_filter_none"))
-  da_f <- file.path(base, paste0("03_differential_abundance", sfx), "DA_results_all_Neuro220.csv")
-  qc_f <- file.path(base, paste0("04_qc_report", sfx), "qc_target_Neuro220.csv")
+  da_f <- file.path(da_dir(sfx, co), "DA_results_all_Neuro220.csv")
+  qc_f <- file.path(qc_dir(sfx, co), "qc_target_Neuro220.csv")
 
   if (!file.exists(da_f)) { cat("  no DA results:", co, sfx, "\n"); return(NULL) }
   da <- read.csv(da_f, stringsAsFactors = FALSE)
@@ -60,6 +52,6 @@ for (rule in names(plate_rule)) {
 
   cat("\n", rule, "\n")
   print(dplyr::count(combined, cohort_label, name = "n_targets"))
-  write.csv(combined, file.path(BASE, paste0("DA_all_cohorts_combined_", rule, ".csv")),
+  write.csv(combined, combined_file(rule),
             row.names = FALSE)
 }

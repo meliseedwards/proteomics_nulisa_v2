@@ -1,23 +1,23 @@
-# Script 06b: age and sex interaction analyses
+# da_case 05: age and sex interaction analyses
 # For each cohort and protein, fit the main model plus an interaction term,
-# then meta-analyse the interaction coefficients (random effects, REML) as in 06.
+# then meta-analyse the interaction coefficients (random effects, REML) as in da_case 04.
 
 library(tidyverse)
 library(SummarizedExperiment)
 library(metafor)
 
-source("~/proteomics_nulisa/scripts/nulisa_pipeline_v2/quick_pass/00_config_v2.R")
+source("config.R")
 
-OUT_DIR <- file.path(PROJECT_DIR, "05b_interaction")
+OUT_DIR <- file.path(CASE_META_DIR, "interaction")
 dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
 
-cohorts   <- c(p111 = "ELPD", p118 = "UMKLM_KUL", p121 = "NTUH", p136 = "TRAPCAF", p149 = "CANDAS-SMPD")
-use_plate <- c(p111 = TRUE,   p118 = TRUE,        p121 = FALSE,  p136 = TRUE,      p149 = TRUE)
+# cohorts and plate rule are set in config.R (META_COHORTS, PLATE_ADJ_COHORTS)
+cohorts   <- COHORT_LABELS[COHORT_LABELS %in% META_COHORTS]
+use_plate <- setNames(names(cohorts) %in% PLATE_ADJ_COHORTS, names(cohorts))
 
 # 1. Per-cohort interaction models
 fit_cohort <- function(co) {
-  se <- readRDS(file.path(PROJECT_DIR, paste0("results_", co, "_v2_filter_none"), "02_merge_gp2",
-                          paste0("se_", co, "_Neuro220_with_metadata.rds")))
+  se <- readRDS(se_merged_file(co))
   m    <- as.data.frame(colData(se))
   keep <- m$phenotype_clean %in% c("PD", "Control") & !m$SampleName %in% IDENTITY_EXCLUDE &
           !(!is.na(m$pct_above_lod) & m$pct_above_lod < SAMPLE_DETECT_EXCLUDE)
